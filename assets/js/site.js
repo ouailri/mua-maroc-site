@@ -182,6 +182,32 @@
     };
     var cards = $$('.products > .card');
     var terms = cards.map(function (card) { return normal(card.dataset.search); });
+    var banner = $('.cat-head'), photo = $('.cat-head__photo'), preview = $('[data-preview]');
+    var banners = JSON.parse(banner.dataset.banners);
+    var showBanner = function () {
+      var links = $$('.products .card:not(.is-hidden) .card__img');
+      var href = function (link) { return link.getAttribute('href'); };
+      var match = links.find(function (link) { return href(link) === banner.dataset.default; }) ||
+                  links.find(function (link) { return banners[href(link)]; });
+      // No matching macro: show only the quiet left side of the photograph.
+      banner.classList.toggle('is-quiet', !match);
+      preview.hidden = !match;
+      if (!match) {
+        preview.removeAttribute('href');
+        preview.removeAttribute('aria-label');
+        return;
+      }
+      var url = href(match);
+      if (photo.getAttribute('src') !== banners[url]) {
+        // Replace the node so the previous product cannot linger under a new link.
+        var nextPhoto = photo.cloneNode(false);
+        nextPhoto.src = banners[url];
+        photo.replaceWith(nextPhoto);
+        photo = nextPhoto;
+      }
+      preview.href = url;
+      preview.setAttribute('aria-label', 'Découvrir ' + $('.main', match).alt);
+    };
     var apply = function () {
       var hash = location.hash.slice(1);
       if (!search && ['teint', 'levres', 'joues', 'yeux', 'coffrets'].includes(hash)) {
@@ -207,17 +233,12 @@
       if (tile) tile.classList.toggle('is-hidden', category !== 'all');
       count.textContent = n + (n === 1 ? ' produit' : ' produits');
       $('[data-empty]').hidden = n > 0;
+      showBanner();
+      $('.cat-head .label').textContent = count.textContent;
       if (search) {
         var title = category !== 'all' ? active.textContent : (hash === 'recherche' || search.value ? 'Recherche' : 'Catalogue');
         $('.cat-head h1').textContent = $('[data-section]').textContent = title;
-        $('.cat-head .label').textContent = count.textContent;
-        var preview = $('[data-preview]'), first = $('.products .card:not(.is-hidden) .card__img');
-        preview.hidden = !first;
-        if (first) {
-          preview.href = first.href;
-          $('img', preview).src = $('.main', first).src;
-          $('img', preview).alt = $('.main', first).alt;
-        }
+        banner.classList.toggle('is-short', category !== 'all' && category !== 'coffrets');
         document.title = title + ' · MUA Makeup Academy Maroc';
         $$('.header a, .drawer nav a').forEach(function (a) {
           if (a.hash === location.hash && a.pathname === location.pathname) a.setAttribute('aria-current', 'page');
