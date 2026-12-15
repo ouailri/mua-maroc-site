@@ -39,7 +39,7 @@
     logo.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ')';
     var heroEnd = heroEl ? heroEl.offsetHeight - 68 : 0;
     header.classList.toggle('is-solid', y > heroEnd);
-    var act = $('.slide.is-active');
+    var act = $('.slide.is-active') || heroEl;            /* the v3 hero carries data-dark="1": white logo and menu over the photo */
     header.classList.toggle('is-dark', !!act && act.getAttribute('data-dark') === '1' && y <= heroEnd);
   };
   /* parallax: every big picture moves slower than the page. translate = (viewport centre - element centre) x speed */

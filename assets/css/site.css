@@ -412,6 +412,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   gap: 18px; padding: 0 var(--pad) clamp(40px, 6vh, 64px); max-width: 620px; }
 .hero h1 { margin: 0; font-weight: 300; text-transform: uppercase; letter-spacing: .08em; line-height: 1.08; font-size: clamp(32px, 3.6vw, 54px); }
 .hero__sub { margin: 0; font-size: 14px; max-width: 360px; }
+.hero--dark .hero__txt { color: var(--white); }
+@media (min-width: 761px) {   /* desktop: the hero is as tall as the 4:3 photo (max 150 svh), so the whole face fits the first screen */
+  .hero--dark { height: min(150svh, 75vw); min-height: 0; }
+  .hero--dark .hero__media img { object-position: 50% 0; }
+  .is-static .hero--dark { height: 75vw; }
+}
+@media (max-width: 760px) {   /* phone: one screen tall, the whole face and pencil visible, text over the shoulders */
+  .hero.hero--dark { height: 100svh; }
+  .hero--dark .hero__media img { object-position: 50% 0; }
+}
+.hero--dark::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;   /* keeps white text readable */
+  background: linear-gradient(to top, rgba(18, 22, 30, .34), rgba(18, 22, 30, 0) 42%), linear-gradient(to right, rgba(18, 22, 30, .16), rgba(18, 22, 30, 0) 55%); }
 
 /* 1 · carousel */
 .carousel { padding: 30px var(--pad) clamp(64px, 6vw, 96px); }
