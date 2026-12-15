@@ -28,17 +28,23 @@
   /* ---- home header: logo shrinks into the menu, bar turns solid past the slider ---- */
   var header = $('.header--home'), logo = header && $('[data-logo]', header), heroEl = $('.hero') || $('.slider--hero');
   var desk = window.matchMedia('(min-width: 1081px)');
+  var lastY = 0;
   var paintHeader = function (y) {
     if (!header) return;
-    if (!desk.matches) { logo.style.transform = ''; header.classList.remove('is-dark', 'is-solid'); return; }
+    var phone = !desk.matches;                              /* phones and tablets get the same motion, in a 60 px bar */
     var bigW = logo.offsetWidth || 1;                      /* layout width (the transform does not change it) */
-    var sMin = 78 / bigW;                                   /* menu logo = 78 px wide (34 px high) */
+    var sMin = (phone ? 58 : 78) / bigW;                    /* menu logo = 78 px wide (34 px high); 58 x 30 on phones */
     var dist = 600, p = Math.min(1, Math.max(0, y / dist));
     var s = 1 - (1 - sMin) * p;
-    var ty = (1 - p) * 62;                                  /* hangs under the menu bar at the top, back in it at the end */
+    var ty = (1 - p) * (phone ? 50 : 62);                   /* hangs under the menu bar at the top, back in it at the end */
     logo.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ')';
-    var heroEnd = heroEl ? heroEl.offsetHeight - 68 : 0;
+    var navH = phone ? 60 : 68;
+    var heroEnd = heroEl ? heroEl.offsetHeight - navH : 0;
     header.classList.toggle('is-solid', y > heroEnd);
+    /* phones: past the hero the bar slides away while scrolling down and comes back on the way up */
+    if (!phone || y <= heroEnd + navH || y < lastY - 2) header.classList.remove('is-up');
+    else if (y > lastY + 2) header.classList.add('is-up');
+    lastY = y;
     var act = $('.slide.is-active') || heroEl;            /* the v3 hero carries data-dark="1": white logo and menu over the photo */
     header.classList.toggle('is-dark', !!act && act.getAttribute('data-dark') === '1' && y <= heroEnd);
   };
@@ -48,9 +54,10 @@
     var vh = window.innerHeight;
     pars.forEach(function (el) {
       var sp = parseFloat(el.getAttribute('data-par')) || 0;
-      var atTop = el.getBoundingClientRect().top + (window.scrollY || 0) < 10;
-      /* a picture at the very top (hero) only ever moves down while it leaves the screen: it needs just the starting offset (-60 px) */
-      var ext = atTop ? Math.abs((vh - el.offsetHeight) / 2 * sp) : sp * (vh + el.offsetHeight) / 2;
+      var top0 = el.getBoundingClientRect().top + (window.scrollY || 0);
+      var atTop = top0 < 120;   /* the hero: at 0 under the desktop header, or just below the phone's header bar */
+      /* a picture at the top of the page only ever moves down while it leaves the screen: it needs just its starting offset */
+      var ext = atTop ? Math.abs((vh - el.offsetHeight) / 2 - top0) * sp : sp * (vh + el.offsetHeight) / 2;
       el.style.setProperty('--ext', Math.ceil(ext + 2) + 'px');
     });
   };

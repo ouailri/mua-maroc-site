@@ -413,14 +413,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hero h1 { margin: 0; font-weight: 300; text-transform: uppercase; letter-spacing: .08em; line-height: 1.08; font-size: clamp(32px, 3.6vw, 54px); }
 .hero__sub { margin: 0; font-size: 14px; max-width: 360px; }
 .hero--dark .hero__txt { color: var(--white); }
-@media (min-width: 761px) {   /* desktop: the hero is as tall as the 4:3 photo (max 150 svh), so the whole face fits the first screen */
+@media (min-width: 1081px), (min-width: 761px) and (orientation: landscape) {   /* desktop and landscape tablets: the hero is as tall as the 4:3 photo (max 150 svh), so the whole face fits the first screen */
   .hero--dark { height: min(150svh, 75vw); min-height: 0; }
   .hero--dark .hero__media img { object-position: 50% 0; }
   .is-static .hero--dark { height: 75vw; }
 }
-@media (max-width: 760px) {   /* phone: one screen tall, the whole face and pencil visible, text over the shoulders */
-  .hero.hero--dark { height: 100svh; }
-  .hero--dark .hero__media img { object-position: 50% 0; }
+@media (max-width: 760px), (max-width: 1080px) and (orientation: portrait) {   /* phones and portrait tablets: the 9:16 picture */
+  .hero.hero--dark { height: 125svh; }   /* taller than the screen like the reference: the photo scrolls under the still text while the logo shrinks */
+  .hero--dark .hero__media img { object-position: 46% 0; }   /* whole face under the big logo, pencil at the right edge above the headline */
 }
 .hero--dark::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;   /* keeps white text readable */
   background: linear-gradient(to top, rgba(18, 22, 30, .34), rgba(18, 22, 30, 0) 42%), linear-gradient(to right, rgba(18, 22, 30, .16), rgba(18, 22, 30, 0) 55%); }
@@ -488,6 +488,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .banner { position: relative; height: max(100svh, 640px); background: var(--soft); }
 .banner__txt { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; }
 .banner h2 { margin: 0; font-weight: 300; text-transform: uppercase; letter-spacing: .1em; line-height: 1.2; font-size: clamp(26px, 2.8vw, 42px); }
+.banner--lips { background: #f6f6f6; }
+/* lip-liner banner: the face sits low and the pencil comes down the middle, so the text takes the empty upper left */
+@media (min-width: 761px) { .banner--lips .banner__txt { right: auto; width: 40%; align-items: flex-start; text-align: left; justify-content: flex-start; padding: 16vh 0 0 6vw; } }
+@media (max-width: 760px) { .banner.banner--lips { height: auto; display: flex; flex-direction: column; }
+  .banner--lips .banner__txt { position: relative; order: -1; padding: 72px 24px 24px; }
+  .banner--lips .par { position: relative; height: 112vw; } }
 
 /* footer: light, small logo */
 .footer { background: var(--bg); color: var(--ink); border-top: 1px solid var(--line); }
@@ -543,3 +549,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .shades#correcteurs { grid-template-columns: repeat(2, 1fr); }
 }
 @media (min-width:761px) { #correcteurs { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---------- home header on tablets and phones: the same motion as desktop (as the reference does on a phone) ----------
+   fixed and transparent over the hero with white logo and icons; the logo is laid out at full width and scaled by JS into
+   the 60 px bar over the first 600 px of scroll; past the hero the bar turns solid, slides away while scrolling down and
+   comes back on the way up (.is-up) */
+@media (max-width: 1080px) {
+  .header--home { position: fixed; left: 0; right: 0; top: 0; background: transparent; border-bottom-color: transparent;
+    transition: background-color .7s var(--expo), color .7s var(--expo), border-color .7s var(--expo), translate .7s var(--expo); }
+  .header--home .util { grid-column: 3; }
+  .header--home .logo { position: absolute; left: 50%; top: 15px; height: auto; width: var(--logo-big-w); translate: -50% 0;
+    transform-origin: 50% 0; will-change: transform; }
+  .header--home .logo img { width: 100%; height: auto; transition: opacity .7s var(--expo); }
+  .header--home.is-dark { color: var(--white); }
+  .header--home.is-dark .logo__k { opacity: 0; } .header--home.is-dark .logo__w { opacity: 1; }
+  .header--home.is-solid { background: var(--bg); border-bottom-color: var(--line); color: var(--ink); }
+  .header--home.is-solid .logo__k { opacity: 1; } .header--home.is-solid .logo__w { opacity: 0; }
+  .header--home.is-up { translate: 0 -100%; }
+  .header--home .burger span { background: currentColor; }
+  :root { --logo-big-w: min(calc(100vw - 2 * var(--pad)), 46vh, 560px); }
+}
