@@ -75,7 +75,7 @@
 
   /* ---- drawer ---- */
   var drawer = $('#drawer');
-  var openD = function (on) { drawer.classList.toggle('is-open', on); drawer.setAttribute('aria-hidden', on ? 'false' : 'true'); if (lenis) { on ? lenis.stop() : lenis.start(); } };
+  var openD = function (on) { drawer.inert = !on; drawer.classList.toggle('is-open', on); drawer.setAttribute('aria-hidden', on ? 'false' : 'true'); if (lenis) { on ? lenis.stop() : lenis.start(); } };
   $$('[data-drawer-open]').forEach(function (b) { b.addEventListener('click', function () { openD(true); }); });
   $$('[data-drawer-close], #drawer nav a').forEach(function (b) { b.addEventListener('click', function () { openD(false); }); });
 
@@ -173,24 +173,101 @@
     items.forEach(function (el) { io.observe(el); });
   } else items.forEach(function (el) { el.classList.add('is-in'); });
 
-  /* ---- category filters ---- */
+  /* The URL owns the filter and search state, including history restores. */
   var chips = $$('[data-filter]');
   if (chips.length) {
-    var count = $('[data-count]');
-    var apply = function (v) {
-      chips.forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-filter') === v); });
-      var n = 0;
-      $$('.products > .card, .products > .ed-tile').forEach(function (c) {
-        var on = v === 'all' || c.getAttribute('data-cat') === v;
-        c.classList.toggle('is-hidden', !on);
-        if (on) { if (c.classList.contains('card')) n++; c.classList.remove('is-in'); void c.offsetWidth; c.classList.add('is-in'); }
-      });
-      stagger();
-      if (count) count.textContent = n + (n > 1 ? ' produits' : ' produit');
+    var search = $('.search input'), count = $('[data-count]');
+    var normal = function (s) {
+      return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     };
-    chips.forEach(function (c) { c.addEventListener('click', function () { apply(c.getAttribute('data-filter')); }); });
-    var h = location.hash.replace('#', '');
-    if (h && $('[data-filter="' + h + '"]')) apply(h);
+    var cards = $$('.products > .card');
+    var terms = cards.map(function (card) { return normal(card.dataset.search); });
+    var apply = function () {
+      var hash = location.hash.slice(1);
+      if (!search && ['teint', 'levres', 'joues', 'yeux', 'coffrets'].includes(hash)) {
+        location.replace('catalogue.html#' + hash);
+        return;
+      }
+      var filter = hash.replace(/^nouveau-/, '');
+      var active = chips.find(function (c) { return c.dataset.filter === filter; }) || chips[0];
+      chips.forEach(function (c) {
+        c.classList.toggle('is-on', c === active);
+        c.setAttribute('aria-pressed', String(c === active));
+      });
+      var category = active.dataset.filter;
+      var words = normal(search ? search.value : '').split(' ');
+      var n = 0;
+      cards.forEach(function (card, i) {
+        var match = (category === 'all' || card.dataset.cat === category) &&
+          words.every(function (word) { return terms[i].includes(word); });
+        card.classList.toggle('is-hidden', !match);
+        if (match) n++;
+      });
+      var tile = $('.ed-tile');
+      if (tile) tile.classList.toggle('is-hidden', category !== 'all');
+      count.textContent = n + (n === 1 ? ' produit' : ' produits');
+      $('[data-empty]').hidden = n > 0;
+      if (search) {
+        var title = category !== 'all' ? active.textContent : (hash === 'recherche' || search.value ? 'Recherche' : 'Catalogue');
+        $('.cat-head h1').textContent = $('[data-section]').textContent = title;
+        $('.cat-head .label').textContent = count.textContent;
+        var preview = $('[data-preview]'), first = $('.products .card:not(.is-hidden) .card__img');
+        preview.hidden = !first;
+        if (first) {
+          preview.href = first.href;
+          $('img', preview).src = $('.main', first).src;
+          $('img', preview).alt = $('.main', first).alt;
+        }
+        document.title = title + ' · MUA Makeup Academy Maroc';
+        $$('.header a, .drawer nav a').forEach(function (a) {
+          if (a.hash === location.hash && a.pathname === location.pathname) a.setAttribute('aria-current', 'page');
+          else a.removeAttribute('aria-current');
+        });
+      }
+      stagger();
+    };
+    var restore = function () {
+      if (search) search.value = new URLSearchParams(location.search).get('q') || '';
+      apply();
+    };
+    var top = function () {
+      if (lenis) lenis.scrollTo(0, { immediate: true });
+      else window.scrollTo(0, 0);
+      if (search && location.hash === '#recherche') search.focus({ preventScroll: true });
+    };
+    chips.forEach(function (c) {
+      c.addEventListener('click', function () {
+        var hash = c.dataset.filter === 'all' ? '' : '#' + (search ? '' : 'nouveau-') + c.dataset.filter;
+        if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
+        apply();
+      });
+    });
+    if (search) {
+      search.addEventListener('input', function () {
+        var query = search.value ? '?q=' + encodeURIComponent(search.value) : '';
+        history.replaceState(null, '', location.pathname + query + location.hash);
+        apply();
+      });
+      search.form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        search.blur();
+        $('.filters').scrollIntoView();
+      });
+      $$('a[href^="catalogue.html"]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          if (a.href !== location.href) history.pushState(null, '', a.href);
+          restore();
+          top();
+        });
+      });
+    }
+    window.addEventListener('hashchange', restore);
+    window.addEventListener('popstate', restore);
+    window.addEventListener('pageshow', restore);
+    restore();
+    if (search && location.hash === '#recherche') top();
   }
 
   /* ---- shade guide ---- */
@@ -213,21 +290,31 @@
     });
   }
 
-  /* ---- product page: 4 pictures per shade, swapped with a fade ---- */
+  /* ---- product page: available photos per shade, swapped with a fade ---- */
   if (window.MUA_GALLERY) {
     var figs = $$('.gallery figure'), shadeName = $('[data-shade]');
     $$('[data-shade-btn]').forEach(function (b) {
       b.addEventListener('click', function () {
         var shade = b.getAttribute('data-shade-btn'); shadeName.textContent = shade;
         $$('[data-shade-btn]').forEach(function (o) { var on = o === b; o.classList.toggle('is-on', on); o.setAttribute('aria-checked', on ? 'true' : 'false'); });
-        figs.forEach(function (f, j) {
-          var img = $('img', f), src = 'assets/img/' + window.MUA_GALLERY[shade][j];
+        (window.MUA_GALLERY[shade] || []).forEach(function (file, j) {
+          var f = figs[j], img = $('img', f), src = 'assets/img/' + file;
           f.classList.add('is-swapping');
-          var pre = new Image(); pre.onload = function () { setTimeout(function () { img.src = src; img.alt = 'Lipeaze Lip Blur, ' + shade; f.classList.remove('is-swapping'); }, 250 + j * 60); };
+          var pre = new Image();
+          pre.onload = function () {
+            if (shadeName.textContent !== shade) return;
+            img.src = src;
+            img.alt = $('.info h1').textContent + ', ' + shade + ' · ' + $('figcaption', f).textContent;
+            f.classList.remove('is-swapping');
+          };
+          pre.onerror = function () { f.classList.remove('is-swapping'); };
           pre.src = src;
         });
       });
     });
+    var requested = new URLSearchParams(location.search).get('teinte');
+    var selected = $$('[data-shade-btn]').find(function (b) { return b.dataset.shadeBtn === requested; });
+    if (selected) selected.click();
     var qv = $('[data-qv]');
     $$('[data-q]').forEach(function (b) { b.addEventListener('click', function () { qv.textContent = Math.max(1, +qv.textContent + +b.getAttribute('data-q')); }); });
   }
